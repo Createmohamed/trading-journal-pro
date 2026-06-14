@@ -1,0 +1,131 @@
+// Prisma schema for Professional Trading Journal Pro
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum TradeDirection {
+  BUY
+  SELL
+}
+
+enum TradeResult {
+  WIN
+  LOSS
+  BREAKEVEN
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  image     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trades Trade[]
+
+  @@map("users")
+}
+
+model Trade {
+  id              String         @id @default(cuid())
+  userId          String
+  date            DateTime
+  day             String
+  pair            String
+  lotSize         Float
+  tradeDirection  TradeDirection
+  session         String
+  marketStructure String?
+  bias            String?
+  biasReason      String?
+  setupType       String?
+  openTradeTime   String?
+  closeTradeTime  String?
+  holdTime        String?
+  targetPips      Float?
+  stopLossPips    Float?
+  riskRewardRatio Float?
+  result          TradeResult
+  profitLoss      Float          @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  psychology  Psychology?
+  mindset     Mindset?
+  improvement Improvement?
+  ratings     Ratings?
+
+  @@index([userId])
+  @@index([date])
+  @@index([pair])
+  @@index([session])
+  @@map("trades")
+}
+
+model Psychology {
+  id                  String  @id @default(cuid())
+  tradeId             String  @unique
+  mistakesMadeToday   String?
+  biggestMistake      String?
+  lessonsLearnedToday String?
+  workedWell          String?
+  didntWork           String?
+
+  trade Trade @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@map("psychology")
+}
+
+model Mindset {
+  id                  String  @id @default(cuid())
+  tradeId             String  @unique
+  moodBeforeTrading   String?
+  thinkingBeforeTrade String?
+  thinkingDuringTrade String?
+  thinkingAfterTrade  String?
+  followedPlan        Boolean @default(false)
+  planExplanation     String?
+
+  trade Trade @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@map("mindset")
+}
+
+model Improvement {
+  id               String  @id @default(cuid())
+  tradeId          String  @unique
+  improveTomorrow  String?
+  rulesNextSession String?
+  focusArea        String?
+
+  trade Trade @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@map("improvement")
+}
+
+model Ratings {
+  id                     String @id @default(cuid())
+  tradeId                String @unique
+  disciplineRating       Int    @default(0)
+  emotionalControlRating Int    @default(0)
+
+  trade Trade @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@map("ratings")
+}
